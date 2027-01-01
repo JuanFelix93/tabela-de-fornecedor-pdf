@@ -1,0 +1,256 @@
+{
+  "id": "tabelaFornecedor",
+  "name": "Tabela de fornecedor: chegou, leu, avisou",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "nodes": [
+    {
+      "id": "nota1",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -140
+      ],
+      "parameters": {
+        "content": "## 1. Chega\nOlha a pasta de tempos em tempos. Para testar, use **Testar agora**.",
+        "width": 280,
+        "height": 560,
+        "color": 7
+      }
+    },
+    {
+      "id": "nota2",
+      "name": "Nota 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -140
+      ],
+      "parameters": {
+        "content": "## 2. Entende, junta, lê e confere\nChama o `gatilho.py`. Abra o n8n dentro da pasta do programa.\n\nPara ler do Gmail, troque `--pasta entrada` por `--de fornecedor@exemplo.com`.",
+        "width": 300,
+        "height": 560,
+        "color": 4
+      }
+    },
+    {
+      "id": "nota3",
+      "name": "Nota 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        -140
+      ],
+      "parameters": {
+        "content": "## 3. Avisa\nPlanilha pronta vai para o comprador. O que o programa não soube tratar vai para uma pessoa, com o motivo.\n\nOs dois e-mails vêm desligados. Informe a conta da empresa e ligue.",
+        "width": 900,
+        "height": 560,
+        "color": 5
+      }
+    },
+    {
+      "id": "cada5",
+      "name": "A cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "testar",
+      "name": "Testar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ler",
+      "name": "Ler o que chegou",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        320,
+        140
+      ],
+      "parameters": {
+        "command": "python gatilho.py --pasta entrada --saida saida"
+      }
+    },
+    {
+      "id": "linhas",
+      "name": "Um aviso por linha",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// O programa escreve um aviso por linha, começando com palavras em maiúsculas: PRONTA, NÃO ABRIU, SEPARAR À MÃO...\nreturn $input.first().json.stdout.split('\\n').map(l => l.trim())\n  .filter(l => /^[A-ZÀ-Ü]{3,}[ :]/.test(l))\n  .map(texto => ({ json: { texto, pronta: texto.startsWith('PRONTA') } }));"
+      }
+    },
+    {
+      "id": "saiu",
+      "name": "Saiu planilha?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "pronta",
+              "leftValue": "={{ $json.pronta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "comprador",
+      "name": "Avisar o comprador",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1240,
+        40
+      ],
+      "parameters": {
+        "fromEmail": "tabelas@suaempresa.com.br",
+        "toEmail": "comprador@suaempresa.com.br",
+        "subject": "Tabela de preços pronta para conferir",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "pessoa",
+      "name": "Chamar uma pessoa",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1240,
+        240
+      ],
+      "parameters": {
+        "fromEmail": "tabelas@suaempresa.com.br",
+        "toEmail": "comprador@suaempresa.com.br",
+        "subject": "Chegou algo que o programa não sabe tratar",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "A cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Ler o que chegou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testar agora": {
+      "main": [
+        [
+          {
+            "node": "Ler o que chegou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler o que chegou": {
+      "main": [
+        [
+          {
+            "node": "Um aviso por linha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Um aviso por linha": {
+      "main": [
+        [
+          {
+            "node": "Saiu planilha?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saiu planilha?": {
+      "main": [
+        [
+          {
+            "node": "Avisar o comprador",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chamar uma pessoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
